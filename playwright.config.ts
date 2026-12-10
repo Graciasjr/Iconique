@@ -41,7 +41,7 @@ export default defineConfig({
       url: `http://localhost:${PORT}/api/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
-      env: { VITE_POCKETBASE_URL: `http://127.0.0.1:${POCKETBASE_PORT}` },
+      env: { VITE_POCKETBASE_URL: `http://127.0.0.1:${POCKETBASE_PORT}`, ICONIQUE_POCKETBASE_URL: `http://127.0.0.1:${POCKETBASE_PORT}` },
     },
   ],
 })
