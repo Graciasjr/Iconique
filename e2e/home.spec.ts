@@ -4,6 +4,7 @@ test("the home page shows the registry, its version, and a sign-in", async ({ pa
   await page.goto("/")
   await expect(page.getByRole("heading", { name: "Icons for shadcn/ui projects" })).toBeVisible()
   await expect(page.getByText("npx shadcn add @iconique/star")).toBeVisible()
+  await expect(page.getByRole("link", { name: "Import" })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible()
 })
 
@@ -29,6 +30,7 @@ test("a signed-in account sees its name; an editor its badge", async ({ page, br
   await other.goto("/")
   await expect(other.getByText("Ada")).toBeVisible()
   await expect(other.getByText("Editor")).toBeVisible()
+  await expect(other.getByRole("link", { name: "Import" })).toBeVisible()
 
   await other.getByRole("button", { name: "Sign out" }).click()
   await expect(other.getByRole("button", { name: "Sign in with Google" })).toBeVisible()
