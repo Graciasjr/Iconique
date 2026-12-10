@@ -1,0 +1,15 @@
+// Cloudflare deploy (`npm run deploy`): the Worker serves the registry (`/r/…`) and the API (`/api/…`); every other
+// path is the app (static assets, unknown paths falling back to index.html).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "iconique",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/r/*", "/api/*"]
+  },
+  // The shared PocketBase (Octogone's instance): set the deployed URL as a variable in Cloudflare, or here.
+  "vars": { "POCKETBASE_URL": "http://127.0.0.1:8090" },
+  "observability": { "enabled": true }
+}
