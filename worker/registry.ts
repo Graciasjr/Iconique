@@ -1,4 +1,5 @@
 import { processSvg } from "../src/svg/pipeline"
+import { componentName } from "../src/svg/names"
 import { toIconItem, toPackItem, toRegistry, type RegistryContext } from "../src/svg/registry"
 import type { IconRecord, Store, VersionRecord } from "./store"
 
@@ -29,12 +30,30 @@ function iconItem(context: RegistryContext, icon: IconRecord, version: VersionRe
   })
 }
 
+/** What Octogone draws for an icon version: its SVG as served, and how its component is named. */
+function drawingOf(icon: IconRecord, version: VersionRecord) {
+  try {
+    const processed = processSvg(version.svg)
+    return {
+      name: icon.name,
+      version: version.version,
+      componentName: componentName(icon.name),
+      style: processed.style,
+      strokeWidth: processed.strokeWidth,
+      svg: processed.svg,
+    }
+  } catch {
+    return null
+  }
+}
+
 /**
  * The registry (`/r/…`) and Octogone's catalog (`/api/catalog.json`). Returns null for other paths.
  * - `/r/registry.json`: every icon and pack;
  * - `/r/<name>.json`: an icon's latest version, or a pack;
  * - `/r/versions/<name>/<n>.json`: an icon's version (never changes);
- * - `/api/catalog.json`: every icon with its latest SVG (Octogone's Icons window).
+ * - `/api/catalog.json`: every icon with its latest SVG and the packs (Octogone's Icons window);
+ * - `/api/versions/<name>/<n>.json`: a version's SVG (never changes; Octogone draws the version an icon keeps).
  */
 export async function handleRegistry(url: URL, store: Store): Promise<Response | null> {
   const context = { origin: url.origin }
@@ -47,28 +66,24 @@ export async function handleRegistry(url: URL, store: Store): Promise<Response |
   }
 
   if (path === "/api/catalog.json") {
-    const latest = await store.latest()
+    const [latest, packs] = await Promise.all([store.latest(), store.packs()])
     const icons = latest.flatMap(({ icon, version }) => {
-      try {
-        const processed = processSvg(version.svg)
-        return [
-          {
-            name: icon.name,
-            label: icon.label,
-            tags: icon.tags ?? [],
-            aliases: icon.aliases ?? [],
-            style: processed.style,
-            version: version.version,
-            deprecated: !!icon.deprecated,
-            strokeWidth: processed.strokeWidth,
-            svg: processed.svg,
-          },
-        ]
-      } catch {
-        return []
-      }
+      const drawing = drawingOf(icon, version)
+      return drawing ? [{ ...drawing, label: icon.label, tags: icon.tags ?? [], aliases: icon.aliases ?? [], deprecated: !!icon.deprecated }] : []
     })
-    return json({ icons })
+    const names = new Map(latest.map(({ icon }) => [icon.id, icon.name]))
+    return json({
+      icons,
+      packs: packs.map((pack) => ({ name: pack.name, label: pack.label, icons: pack.icons.flatMap((id) => names.get(id) ?? []) })),
+    })
+  }
+
+  const drawing = path.match(/^\/api\/versions\/([a-z0-9-]+)\/([0-9]+)\.json$/)
+  if (drawing) {
+    const icon = await store.icon(drawing[1])
+    const version = icon && (await store.version(icon.id, Number(drawing[2])))
+    const result = icon && version && drawingOf(icon, version)
+    return result ? json(result, { immutable: true }) : notFound("Version")
   }
 
   const versioned = path.match(/^\/r\/versions\/([a-z0-9-]+)\/([0-9]+)\.json$/)

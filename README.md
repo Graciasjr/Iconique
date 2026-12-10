@@ -14,6 +14,14 @@ next to Lucide's, and its export installs the ones a design uses.
 > **Status — V0.1 lot A:** the app shell, the Worker and the shared database. The SVG pipeline, the catalog and the
 > registry routes come next.
 
+## What Octogone reads
+
+- `GET /api/catalog.json`: every icon with its latest version (normalized SVG, style, stroke width, component name,
+  tags, aliases, deprecation) and the packs (their icons by name).
+- `GET /api/versions/<name>/<n>.json`: one version's drawing (never changes): Octogone draws the version an icon
+  placed in a design keeps.
+- Installing: `npx shadcn add <origin>/r/versions/<name>/<n>.json` (Octogone's export pins the version).
+
 ## Stack
 
 - Vite, React 19, TypeScript, Tailwind CSS v4, shadcn/ui — the same as Octogone.
