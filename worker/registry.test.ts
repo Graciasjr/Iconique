@@ -56,6 +56,16 @@ describe("registry routes", () => {
     expect(catalog.body.icons.map((icon: { name: string }) => icon.name)).toEqual(["star", "old"])
     expect(catalog.body.icons[0]).toMatchObject({ version: 2, style: "outline", strokeWidth: 2, tags: ["fav"], deprecated: false })
     expect(catalog.body.icons[1].svg).not.toMatch(/script|evil/)
+    expect(catalog.body.icons[0].componentName).toBe("StarIcon")
+    expect(catalog.body.packs).toEqual([{ name: "pack-pme", label: "PME", icons: ["old", "star"] }])
+  })
+
+  it("gives Octogone an older version's drawing, for good", async () => {
+    const first = await get("/api/versions/star/1.json")
+    expect(first.body).toMatchObject({ name: "star", version: 1, componentName: "StarIcon", style: "outline" })
+    expect(first.body.svg).toMatch(/^<svg/)
+    expect(first.response.headers.get("cache-control")).toContain("immutable")
+    expect((await get("/api/versions/star/7.json")).response.status).toBe(404)
   })
 
   it("answers 404 for what doesn't exist, nothing for other paths", async () => {

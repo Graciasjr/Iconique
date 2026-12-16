@@ -14,3 +14,19 @@ export const ILLUSTRATOR_32 = `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE s
 export const WIDE_48x24 = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24"><path d="M0 0h48v24H0z" fill="black"/></svg>`
 
 export const HOSTILE = `<svg viewBox="0 0 24 24" onload="alert(1)" xmlns:xlink="http://www.w3.org/1999/xlink"><script>alert(1)</script><a href="javascript:alert(1)"><path d="M0 0h24v24z"/></a><path d="M2 2h4v4z" fill="url(https://evil.test/x#p)"/><path d="M8 8h4v4z" style="fill:red;background:url(https://evil.test)"/><foreignObject><div>x</div></foreignObject><image href="https://evil.test/x.png"/><use xlink:href="https://evil.test/s.svg#i"/><animate attributeName="d"/></svg>`
+
+/** Figma's export of an 18 × 18 frame: the drawing in a <g clip-path> around a white rectangle the frame's size. */
+export const FIGMA_CLIPPED_18 = `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_528_2843)">
+<path d="M16.5 9C16.5 13.1421 13.1421 16.5 9 16.5C4.85786 16.5 1.5 13.1421 1.5 9C1.5 4.85786 4.85786 1.5 9 1.5C13.1421 1.5 16.5 4.85786 16.5 9Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4A4A4A"/>
+<path d="M9 4.5V9L12 10.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4A4A4A"/>
+</g>
+<defs>
+<clipPath id="clip0_528_2843">
+<rect width="18" height="18" fill="white"/>
+</clipPath>
+</defs>
+</svg>`
+
+/** A clip that does cut the drawing: it stays. */
+export const CLIPPED_HALF = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#c)"><path d="M2 2h20v20H2z" fill="#000"/></g><defs><clipPath id="c"><rect width="12" height="24"/></clipPath></defs></svg>`

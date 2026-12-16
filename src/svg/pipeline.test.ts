@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { FIGMA_20, HOSTILE, ILLUSTRATOR_32, LUCIDE_STAR, WIDE_48x24 } from "./fixtures"
+import { CLIPPED_HALF, FIGMA_20, FIGMA_CLIPPED_18, HOSTILE, ILLUSTRATOR_32, LUCIDE_STAR, WIDE_48x24 } from "./fixtures"
 import { processSvg } from "./pipeline"
 
 const root = (svg: string) => svg.match(/^<svg[^>]*>/)![0]
@@ -24,6 +24,18 @@ describe("processSvg", () => {
     expect(result.svg).not.toMatch(/#1E1E1E|transform|<rect/i)
     // Its own cap stays on the path that has it (caps differ between the shapes).
     expect(result.svg).toContain('stroke-linecap="round" d="M12 2.4v19.2M2.4 12h19.2"')
+  })
+
+  it("drops Figma's frame clip, so the shapes take the grid's scale and the stroke stays the root's", () => {
+    const result = processSvg(FIGMA_CLIPPED_18)
+    // 1.5 in an 18 grid: 2 in the 24 grid; no group left to scale the strokes, no white clip counted as a color.
+    expect(result).toMatchObject({ style: "outline", strokeWidth: 2, warnings: [] })
+    expect(result.svg).not.toMatch(/clip|transform|<g|<defs|stroke-width="1\.99/)
+    expect(result.svg).toContain('<path d="M12 6v6l4 2"/>')
+  })
+
+  it("keeps a clip that cuts the drawing", () => {
+    expect(processSvg(CLIPPED_HALF).svg).toMatch(/clip-path="url\(#[a-z]+\)"/)
   })
 
   it("reads classes and styles, merges colors, drops the title, scales 32 to 24", () => {
@@ -50,7 +62,7 @@ describe("processSvg", () => {
   })
 
   it("is stable: the normalized SVG goes through unchanged", () => {
-    for (const source of [LUCIDE_STAR, FIGMA_20, ILLUSTRATOR_32]) {
+    for (const source of [LUCIDE_STAR, FIGMA_20, FIGMA_CLIPPED_18, ILLUSTRATOR_32]) {
       const once = processSvg(source)
       expect(processSvg(once.svg).svg).toBe(once.svg)
     }

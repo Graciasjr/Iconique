@@ -17,9 +17,13 @@ export function toName(text: string): string {
     .replace(/\.svg$/i, "")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-    // Capitals in a row are words of one letter, as Lucide names them (`ArrowDownAZ` → `arrow-down-a-z`).
-    .replace(/([A-Z])(?=[A-Z])/g, "$1-")
+    // A word all in capitals is one word (`Assistant PME` → `assistant-pme`); in a camelCase word, capitals in a row
+    // are words of one letter, as Lucide names them (`ArrowDownAZ` → `arrow-down-a-z`).
+    .split(/([^A-Za-z0-9]+)/)
+    .map((word) =>
+      /^[A-Z0-9]+$/.test(word) ? word : word.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z])(?=[A-Z])/g, "$1-")
+    )
+    .join("")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
