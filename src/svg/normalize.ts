@@ -57,6 +57,7 @@ export function prepare(root: XastRoot): Prepared {
   const svg = svgOf(root)
   if (!svg) throw new Error("Not an SVG: no <svg> element.")
   const warnings: string[] = []
+  dropFrameClips(svg)
 
   // Each shape's paint as it is drawn (inherited through its groups, SVG's defaults otherwise), written on the shape
   // itself: the groups and the root no longer paint anything, the root's attributes are rewritten at the end.
@@ -125,7 +126,7 @@ export function prepare(root: XastRoot): Prepared {
   if (minX !== 0 || minY !== 0 || width !== GRID || height !== GRID) {
     const x = round((GRID - width * scale) / 2 - minX * scale)
     const y = round((GRID - height * scale) / 2 - minY * scale)
-    svg.children = [{ type: "element", name: "g", attributes: { transform: `translate(${x} ${y}) scale(${round(scale)})` }, children: svg.children }]
+    svg.children = [{ type: "element", name: "g", attributes: { transform: `translate(${x} ${y}) scale(${scale})` }, children: svg.children }]
   }
   for (const name of ["width", "height", "viewBox"]) delete svg.attributes[name]
 
@@ -153,13 +154,62 @@ export function finalize(root: XastRoot, prepared: Prepared): void {
   } else {
     attributes.fill = "currentColor"
   }
-  // Children don't repeat what the root says.
+  // Children don't repeat what the root says (a width the scale left at 1.999 is the root's 2).
+  const same = (name: string, value: string, own: string) =>
+    own === value || (name === "stroke-width" && Math.abs(Number.parseFloat(own) - Number.parseFloat(value)) < 0.01)
   for (const element of elements(svg)) {
     for (const [name, value] of Object.entries(attributes)) {
-      if (name !== "xmlns" && name !== "viewBox" && element.attributes[name] === value) delete element.attributes[name]
+      const own = element.attributes[name]
+      if (name !== "xmlns" && name !== "viewBox" && own !== undefined && same(name, value, own)) delete element.attributes[name]
     }
   }
   svg.attributes = attributes
+}
+
+/**
+ * Clips that cut nothing: Figma wraps an exported icon in `<g clip-path>` around a rectangle the size of the frame.
+ * Kept, it stops the optimizer from scaling the shapes (the strokes would scale with the group) and its white
+ * rectangle counts as a color. Only a clip on an untransformed element, made of one rectangle covering the whole box.
+ */
+function dropFrameClips(svg: XastElement) {
+  const [minX, minY, width, height] = sourceBox(svg)
+  const clips = new Map(elements(svg).filter((element) => element.name === "clipPath" && element.attributes.id).map((clip) => [clip.attributes.id, clip]))
+  const covers = (clip: XastElement) => {
+    const shapes = clip.children.filter((child): child is XastElement => child.type === "element")
+    if (shapes.length !== 1 || clip.attributes.clipPathUnits === "objectBoundingBox" || clip.attributes.transform) return false
+    const [rect] = shapes
+    if (rect.name !== "rect" || rect.attributes.transform) return false
+    const number = (name: string) => Number.parseFloat(rect.attributes[name] ?? "0") || 0
+    const [x, y] = [number("x"), number("y")]
+    return x <= minX && y <= minY && x + number("width") >= minX + width && y + number("height") >= minY + height
+  }
+  const dropped = new Set<XastElement>()
+  const visit = (parent: XastElement) => {
+    for (const child of parent.children) {
+      if (child.type !== "element" || child.attributes.transform) continue
+      const id = child.attributes["clip-path"]?.match(/^url\(#([^)]+)\)$/)?.[1]
+      const clip = id ? clips.get(id) : undefined
+      if (clip && covers(clip)) {
+        delete child.attributes["clip-path"]
+        dropped.add(clip)
+      }
+      if (CONTAINERS.has(child.name)) visit(child)
+    }
+  }
+  visit(svg)
+  if (dropped.size === 0) return
+  // Clip paths nothing points to any more go, then the empty <defs>.
+  const used = new Set(elements(svg).flatMap((element) => element.attributes["clip-path"]?.match(/#([^)]+)\)/)?.[1] ?? []))
+  const prune = (parent: XastParent) => {
+    parent.children = parent.children.filter(
+      (child) => !(child.type === "element" && dropped.has(child) && !used.has(child.attributes.id))
+    )
+    for (const child of parent.children) if (child.type === "element") prune(child)
+    parent.children = parent.children.filter(
+      (child) => !(child.type === "element" && child.name === "defs" && child.children.every((inner) => inner.type !== "element"))
+    )
+  }
+  prune(svg)
 }
 
 /** A rectangle with rounded corners as a path (in place); other rectangles are left to the optimizer. */

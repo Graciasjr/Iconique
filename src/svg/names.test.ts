@@ -7,6 +7,8 @@ describe("names", () => {
     expect(toName("Wallet Card.svg")).toBe("wallet-card")
     expect(toName("arrowDownAZ")).toBe("arrow-down-a-z")
     expect(toName("Équipe / Membres")).toBe("equipe-membres")
+    expect(toName("Assistant PME")).toBe("assistant-pme")
+    expect(toName("SVG.svg")).toBe("svg")
   })
 
   it("checks a name", () => {
